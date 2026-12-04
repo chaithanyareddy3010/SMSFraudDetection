@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*.db
+scam_detector.joblib
+.env
+venv/
+.venv/

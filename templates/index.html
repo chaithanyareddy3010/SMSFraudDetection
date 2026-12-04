@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scam SMS Shield</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+  <nav class="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
+    <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
+      <a href="/" class="text-sm font-bold tracking-tight text-white sm:text-base">Scam SMS Shield</a>
+      <div class="flex items-center gap-2">
+        <a href="/" class="rounded-lg bg-indigo-600/20 px-3 py-1.5 text-xs font-semibold text-indigo-300 ring-1 ring-indigo-500/40 sm:text-sm">Checker</a>
+        <a href="/dashboard" class="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:text-sm">Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+    <!-- Header -->
+    <header class="mb-8 text-center">
+      <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-300">
+        <span>NLP + Logistic Regression</span>
+      </div>
+      <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+        Scam SMS Shield
+      </h1>
+      <p class="mt-2 text-sm text-slate-400 sm:text-base">
+        Paste any SMS or WhatsApp message to check if it is a scam, see the confidence score, and inspect the red-flag words.
+      </p>
+    </header>
+
+    <!-- Checker Card -->
+    <main class="space-y-6">
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl sm:p-6">
+        <label for="sms-input" class="block text-sm font-semibold text-slate-200">
+          Message to inspect
+        </label>
+        <textarea
+          id="sms-input"
+          rows="5"
+          placeholder="Paste a suspicious SMS here... e.g. 'Dear customer your KYC is pending, your account will be blocked today. Update now at http://bit.ly/kyc-upd'"
+          class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950/90 p-4 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 sm:text-base"
+        ></textarea>
+
+        <!-- Quick Examples -->
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-slate-400">Try sample:</span>
+          <button
+            type="button"
+            data-sample="URGENT: Your SBI account has been suspended. Click http://sbi-kyc.in to verify your PAN card details"
+            class="sample-btn rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+          >
+            Fake KYC
+          </button>
+          <button
+            type="button"
+            data-sample="Congratulations! You won Rs 25,00,000 in KBC lottery. Call 9876543210 to claim now"
+            class="sample-btn rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+          >
+            Lottery Scam
+          </button>
+          <button
+            type="button"
+            data-sample="Rs 450 debited from your account for Swiggy order. Avl bal Rs 12,340"
+            class="sample-btn rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-300 transition hover:border-slate-600 hover:bg-slate-800"
+          >
+            Safe Bank Alert
+          </button>
+        </div>
+
+        <!-- Actions -->
+        <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <button
+            id="check-btn"
+            type="button"
+            class="inline-flex w-full items-center justify-center rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          >
+            Check Message
+          </button>
+          <button
+            id="clear-btn"
+            type="button"
+            class="inline-flex w-full items-center justify-center rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-800 sm:w-auto"
+          >
+            Clear
+          </button>
+        </div>
+
+        <p id="error-msg" class="mt-3 hidden text-sm text-rose-400"></p>
+      </section>
+
+      <!-- Result Card -->
+      <section id="result-card" class="hidden rounded-2xl border p-5 shadow-xl transition-all sm:p-6">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <span id="verdict-badge" class="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider"></span>
+            <h2 id="verdict-title" class="mt-2 text-xl font-bold text-white sm:text-2xl"></h2>
+            <p id="verdict-advice" class="mt-1 text-sm text-slate-200/90"></p>
+          </div>
+          <div class="text-left sm:text-right">
+            <span class="text-xs uppercase tracking-wide text-slate-300/80">Scam Probability</span>
+            <div id="prob-text" class="text-2xl font-extrabold text-white sm:text-3xl">0%</div>
+          </div>
+        </div>
+
+        <!-- Probability Bar -->
+        <div class="mt-4">
+          <div class="h-3 w-full overflow-hidden rounded-full bg-slate-950/60">
+            <div id="prob-bar" class="h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Red-flag Chips -->
+        <div id="red-flags-wrap" class="mt-5 hidden">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Suspicious Red Flags Detected
+          </h3>
+          <div id="red-flags-list" class="mt-2 flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Report Wrong Result -->
+        <div class="mt-5 border-t border-white/10 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-300/80">Think this prediction is inaccurate?</span>
+            <button
+              id="report-toggle-btn"
+              type="button"
+              class="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+            >
+              Report wrong result
+            </button>
+          </div>
+
+          <div id="report-panel" class="mt-3 hidden rounded-xl border border-white/10 bg-slate-950/50 p-3">
+            <p class="text-xs font-medium text-slate-200">What is the correct label for this message?</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-label="SCAM"
+                class="report-submit-btn rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-500"
+              >
+                Actually SCAM
+              </button>
+              <button
+                type="button"
+                data-label="SAFE"
+                class="report-submit-btn rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
+              >
+                Actually SAFE
+              </button>
+            </div>
+          </div>
+          <p id="report-status" class="mt-2 hidden text-xs font-medium text-emerald-300"></p>
+        </div>
+      </section>
+
+      <!-- Stats Section -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-white">Live Detection Stats</h2>
+          <span class="text-xs text-slate-400">Powered by Supabase</span>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Total Checks</p>
+            <p id="stat-total" class="mt-1 text-3xl font-extrabold text-white">0</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+            <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Scams Found</p>
+            <p id="stat-scams" class="mt-1 text-3xl font-extrabold text-rose-400">0</p>
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+          <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Top Red Flags</p>
+          <div id="stat-flags" class="mt-2.5 flex flex-wrap gap-2">
+            <span class="text-xs text-slate-500">No red flags recorded yet.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Safety Tips Section -->
+      <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
+        <h2 class="text-lg font-bold text-white">SMS &amp; UPI Safety Tips</h2>
+        <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <h3 class="text-sm font-semibold text-amber-300">Never share OTP or UPI PIN</h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-400">
+              You never need to enter a UPI PIN or share an OTP to receive money or a refund.
+            </p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <h3 class="text-sm font-semibold text-amber-300">Avoid shortened or lookalike links</h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-400">
+              Check domains carefully. Banks do not ask you to update KYC via bit.ly or random URLs.
+            </p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <h3 class="text-sm font-semibold text-amber-300">Beware of artificial urgency</h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-400">
+              Threats of immediate account blocking, SIM deactivation, or power disconnection are classic scam tactics.
+            </p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <h3 class="text-sm font-semibold text-amber-300">Verify via official apps</h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-400">
+              Always open your official bank, utility, or courier app directly instead of calling numbers in an SMS.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const smsInput = document.getElementById("sms-input");
+    const checkBtn = document.getElementById("check-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const errorMsg = document.getElementById("error-msg");
+
+    const resultCard = document.getElementById("result-card");
+    const verdictBadge = document.getElementById("verdict-badge");
+    const verdictTitle = document.getElementById("verdict-title");
+    const verdictAdvice = document.getElementById("verdict-advice");
+    const probText = document.getElementById("prob-text");
+    const probBar = document.getElementById("prob-bar");
+    const redFlagsWrap = document.getElementById("red-flags-wrap");
+    const redFlagsList = document.getElementById("red-flags-list");
+
+    const reportToggleBtn = document.getElementById("report-toggle-btn");
+    const reportPanel = document.getElementById("report-panel");
+    const reportStatus = document.getElementById("report-status");
+
+    const statTotal = document.getElementById("stat-total");
+    const statScams = document.getElementById("stat-scams");
+    const statFlags = document.getElementById("stat-flags");
+
+    let lastCheckedMessage = "";
+    let lastPredictedVerdict = "";
+
+    const VERDICT_STYLES = {
+      SCAM: {
+        card: "border-rose-500/50 bg-rose-950/40",
+        badge: "bg-rose-500/20 text-rose-300 border border-rose-500/40",
+        bar: "bg-rose-500",
+        title: "Likely Scam Detected",
+        advice: "Do NOT click links, call unknown numbers, or share your OTP, PIN, or CVV."
+      },
+      SUSPICIOUS: {
+        card: "border-amber-500/50 bg-amber-950/40",
+        badge: "bg-amber-500/20 text-amber-300 border border-amber-500/40",
+        bar: "bg-amber-400",
+        title: "Suspicious Message",
+        advice: "Verify directly with the official app or helpline before taking any action."
+      },
+      SAFE: {
+        card: "border-emerald-500/50 bg-emerald-950/40",
+        badge: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40",
+        bar: "bg-emerald-500",
+        title: "Looks Safe",
+        advice: "No strong scam indicators found, though you should still stay cautious with links and OTPs."
+      }
+    };
+
+    function showError(msg) {
+      errorMsg.textContent = msg;
+      errorMsg.classList.remove("hidden");
+    }
+
+    function hideError() {
+      errorMsg.classList.add("hidden");
+      errorMsg.textContent = "";
+    }
+
+    function renderResult(data) {
+      const style = VERDICT_STYLES[data.verdict] || VERDICT_STYLES.SAFE;
+      const pct = Math.round((data.probability || 0) * 100);
+
+      resultCard.className = `rounded-2xl border p-5 shadow-xl transition-all sm:p-6 ${style.card}`;
+      verdictBadge.className = `inline-flex items-center rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${style.badge}`;
+      verdictBadge.textContent = data.verdict;
+      verdictTitle.textContent = style.title;
+      verdictAdvice.textContent = style.advice;
+
+      probText.textContent = `${pct}%`;
+      probBar.className = `h-full rounded-full transition-all duration-500 ${style.bar}`;
+      probBar.style.width = `${pct}%`;
+
+      redFlagsList.innerHTML = "";
+      if (Array.isArray(data.red_flags) && data.red_flags.length > 0) {
+        data.red_flags.forEach((flag) => {
+          const chip = document.createElement("span");
+          chip.className = "rounded-full border border-rose-400/30 bg-rose-500/15 px-3 py-1 text-xs font-medium text-rose-200";
+          chip.textContent = flag;
+          redFlagsList.appendChild(chip);
+        });
+        redFlagsWrap.classList.remove("hidden");
+      } else {
+        redFlagsWrap.classList.add("hidden");
+      }
+
+      reportPanel.classList.add("hidden");
+      reportStatus.classList.add("hidden");
+      reportStatus.textContent = "";
+      resultCard.classList.remove("hidden");
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch("/api/stats");
+        if (!res.ok) return;
+        const data = await res.json();
+        statTotal.textContent = data.total_checks ?? 0;
+        statScams.textContent = data.scams_found ?? 0;
+
+        statFlags.innerHTML = "";
+        if (Array.isArray(data.top_red_flags) && data.top_red_flags.length > 0) {
+          data.top_red_flags.forEach((item) => {
+            const chip = document.createElement("span");
+            chip.className = "inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs text-slate-200";
+            chip.innerHTML = `<span>${escapeHtml(item.flag)}</span><span class="rounded-full bg-slate-800 px-1.5 py-0.5 text-[11px] font-semibold text-rose-300">${item.count}</span>`;
+            statFlags.appendChild(chip);
+          });
+        } else {
+          statFlags.innerHTML = '<span class="text-xs text-slate-500">No red flags recorded yet.</span>';
+        }
+      } catch (err) {
+        console.error("Failed to load stats:", err);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function handleCheck() {
+      hideError();
+      const message = smsInput.value.trim();
+      if (!message) {
+        showError("Please paste or enter an SMS message to check.");
+        return;
+      }
+
+      checkBtn.disabled = true;
+      checkBtn.textContent = "Checking...";
+      try {
+        const res = await fetch("/api/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Something went wrong while checking the message.");
+          return;
+        }
+        lastCheckedMessage = message;
+        lastPredictedVerdict = data.verdict || "";
+        renderResult(data);
+        await loadStats();
+      } catch (err) {
+        showError("Network error. Please try again.");
+      } finally {
+        checkBtn.disabled = false;
+        checkBtn.textContent = "Check Message";
+      }
+    }
+
+    checkBtn.addEventListener("click", handleCheck);
+
+    clearBtn.addEventListener("click", () => {
+      smsInput.value = "";
+      hideError();
+      resultCard.classList.add("hidden");
+      lastCheckedMessage = "";
+      smsInput.focus();
+    });
+
+    document.querySelectorAll(".sample-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        smsInput.value = btn.getAttribute("data-sample") || "";
+        hideError();
+        smsInput.focus();
+      });
+    });
+
+    reportToggleBtn.addEventListener("click", () => {
+      reportPanel.classList.toggle("hidden");
+    });
+
+    document.querySelectorAll(".report-submit-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!lastCheckedMessage) return;
+        const correctLabel = btn.getAttribute("data-label");
+        try {
+          const res = await fetch("/api/report", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: lastCheckedMessage,
+              predicted: lastPredictedVerdict,
+              correct_label: correctLabel
+            })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            reportPanel.classList.add("hidden");
+            reportStatus.textContent = data.message || "Report saved. Thank you!";
+            reportStatus.classList.remove("hidden");
+          } else {
+            showError(data.error || "Could not submit report.");
+          }
+        } catch (err) {
+          showError("Network error while submitting report.");
+        }
+      });
+    });
+
+    loadStats();
+  </script>
+</body>
+</html>
